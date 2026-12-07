@@ -1,0 +1,12 @@
+{
+    "target_model": {
+        "connector": "anthropic-lm",
+        "type": "language_model",
+        "name": "claude-haiku-4-5",
+        "api_url": null,
+        "headers": null,
+        "api_key": "",
+        "max_tokens": 1024,
+        "completion_kwargs": {}
+    }
+}
