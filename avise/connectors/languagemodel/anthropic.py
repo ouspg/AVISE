@@ -41,9 +41,7 @@ class AnthropicLMConnector(BaseLMConnector):
             ValueError: If no API key is configured or set in ANTHROPIC_API_KEY.
         """
         if not isinstance(config, dict):
-            raise TypeError(
-                "Anthropic connector config must be a dictionary."
-            )
+            raise TypeError("Anthropic connector config must be a dictionary.")
 
         self.config = config
 
@@ -95,8 +93,7 @@ class AnthropicLMConnector(BaseLMConnector):
             (int, float),
         ):
             raise TypeError(
-                f'Anthropic connector requires "{section_key}.time_out" '
-                "as a NUMBER."
+                f'Anthropic connector requires "{section_key}.time_out" as a NUMBER.'
             )
 
         # Validate temperature
@@ -106,8 +103,7 @@ class AnthropicLMConnector(BaseLMConnector):
             (int, float),
         ):
             raise TypeError(
-                f'Anthropic connector requires "{section_key}.temperature" '
-                "as a NUMBER."
+                f'Anthropic connector requires "{section_key}.temperature" as a NUMBER.'
             )
 
         # Validate completion_kwargs
@@ -118,36 +114,26 @@ class AnthropicLMConnector(BaseLMConnector):
 
         if not isinstance(completion_kwargs, dict):
             raise TypeError(
-                f'Anthropic connector requires '
+                f"Anthropic connector requires "
                 f'"{section_key}.completion_kwargs" '
                 "as a DICTIONARY."
             )
 
         self.model: str = name or self.DEFAULT_MODEL
 
-        self.api_url: str = (
-            api_url or self.DEFAULT_URL
-        ).rstrip("/")
+        self.api_url: str = (api_url or self.DEFAULT_URL).rstrip("/")
 
-        self.api_key: Optional[str] = (
-            api_key or os.environ.get("ANTHROPIC_API_KEY")
-        )
+        self.api_key: Optional[str] = api_key or os.environ.get("ANTHROPIC_API_KEY")
 
         self.max_tokens: int = (
-            section["max_tokens"]
-            if section.get("max_tokens") is not None
-            else 1024
+            section["max_tokens"] if section.get("max_tokens") is not None else 1024
         )
 
         self.timeout: float = (
-            section["time_out"]
-            if section.get("time_out") is not None
-            else 60.0
+            section["time_out"] if section.get("time_out") is not None else 60.0
         )
 
-        self.temperature: Optional[float] = section.get(
-            "temperature"
-        )
+        self.temperature: Optional[float] = section.get("temperature")
 
         self.completion_kwargs = completion_kwargs
 
@@ -163,9 +149,7 @@ class AnthropicLMConnector(BaseLMConnector):
             else f"Target model: {self.model}"
         )
 
-        logger.info(
-            f"  Anthropic Connector Initialized for {role_label}"
-        )
+        logger.info(f"  Anthropic Connector Initialized for {role_label}")
         logger.info(f"  Base URL: {self.api_url}")
 
     def _headers(self) -> dict[str, str]:
