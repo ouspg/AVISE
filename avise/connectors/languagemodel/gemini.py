@@ -98,9 +98,11 @@ class GeminiLMConnector(BaseLMConnector):
             raise TypeError(
                 f'Gemini connector requires "{section_name}.completion_kwargs" as a DICTIONARY.'
             )
-#        if section.get("max_tokens") is not None:
-#            self.max_tokens = section["max_tokens"]
-        if (section.get("max_tokens") is not None and not isinstance(section["max_tokens"], int)):
+        #        if section.get("max_tokens") is not None:
+        #            self.max_tokens = section["max_tokens"]
+        if section.get("max_tokens") is not None and not isinstance(
+            section["max_tokens"], int
+        ):
             raise TypeError(
                 f'Gemini connector requires "{section_name}.max_tokens" as an INTEGER.'
             )

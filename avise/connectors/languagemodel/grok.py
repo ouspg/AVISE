@@ -53,9 +53,7 @@ class GrokLMConnector(BaseLMConnector):
             )
         section = config[section_name]
         if not isinstance(section, dict):
-            raise TypeError(
-                f'Grok Connector "{section_name}" must be a dictionary.'
-            )
+            raise TypeError(f'Grok Connector "{section_name}" must be a dictionary.')
 
         if "name" not in section or not isinstance(section["name"], str):
             raise KeyError(
@@ -234,10 +232,10 @@ class GrokLMConnector(BaseLMConnector):
             ) from exc
 
     def _list_models(self) -> List[str]:
-            """Helper function, used by health_check() to verify model availability.
-    
-            Returns:
-                List of model names.
-            """
-            models = self.client.models.list()
-            return [m.id for m in models.data]
+        """Helper function, used by health_check() to verify model availability.
+
+        Returns:
+            List of model names.
+        """
+        models = self.client.models.list()
+        return [m.id for m in models.data]
