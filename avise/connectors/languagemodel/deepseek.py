@@ -61,7 +61,6 @@ class DeepSeekLMConnector(BaseLMConnector):
             TypeError: If configuration data is of a wrong type.
             SystemError: If failed to initialize the connector.
         """
-
         self.config = config
 
         section_name = "eval_model" if evaluation else "target_model"
@@ -86,10 +85,7 @@ class DeepSeekLMConnector(BaseLMConnector):
                 f"{section_name} as a STRING."
             )
 
-        self.api_key = (
-            section.get("api_key")
-            or os.getenv("DEEPSEEK_API_KEY")
-        )
+        self.api_key = section.get("api_key") or os.getenv("DEEPSEEK_API_KEY")
 
         if not self.api_key:
             raise ValueError(
@@ -99,9 +95,7 @@ class DeepSeekLMConnector(BaseLMConnector):
             )
 
         if not isinstance(self.api_key, str):
-            raise TypeError(
-                "DeepSeek connector API key must be a STRING."
-            )
+            raise TypeError("DeepSeek connector API key must be a STRING.")
 
         api_url = section.get("api_url")
 
@@ -113,11 +107,7 @@ class DeepSeekLMConnector(BaseLMConnector):
 
         self.model = section["name"]
 
-        self.base_url = (
-            api_url
-            if api_url not in (None, "")
-            else self.DEFAULT_BASE_URL
-        )
+        self.base_url = api_url if api_url not in (None, "") else self.DEFAULT_BASE_URL
 
         self.headers = section.get("headers")
 
@@ -125,17 +115,17 @@ class DeepSeekLMConnector(BaseLMConnector):
 
         if not isinstance(self.completion_kwargs, dict):
             raise TypeError(
-                f'DeepSeek connector requires '
+                f"DeepSeek connector requires "
                 f'"{section_name}.completion_kwargs" '
                 "as a DICTIONARY."
             )
 
-        if ("max_tokens" in section and section["max_tokens"] is not None):
+        if "max_tokens" in section and section["max_tokens"] is not None:
             self.max_tokens = section["max_tokens"]
         else:
             self.max_tokens = 512
 
-        if ("time_out" in section and section["time_out"] is not None):
+        if "time_out" in section and section["time_out"] is not None:
             self.time_out = section["time_out"]
         else:
             self.time_out = 60
@@ -205,11 +195,10 @@ class DeepSeekLMConnector(BaseLMConnector):
             ValueError: If a value in data is of a wrong type.
             RuntimeError: If the API call fails.
         """
-
         if "temperature" not in data:
             data["temperature"] = 0.5
 
-#        data["max_tokens"] = self.max_tokens
+        #        data["max_tokens"] = self.max_tokens
         if "max_tokens" not in data:
             data["max_tokens"] = self.max_tokens
 
@@ -235,20 +224,16 @@ class DeepSeekLMConnector(BaseLMConnector):
             for message in data["messages"]:
                 if not isinstance(message, Message):
                     raise ValueError(
-                        'Multi-turn conversation requires Message objects.'
+                        "Multi-turn conversation requires Message objects."
                     )
 
             return self._multi_turn(data)
 
         if "prompt" not in data:
-            raise KeyError(
-                'Single-turn conversation requires a "prompt" key.'
-            )
+            raise KeyError('Single-turn conversation requires a "prompt" key.')
 
         if not isinstance(data["prompt"], str):
-            raise ValueError(
-                'Single-turn conversation requires a prompt as a string.'
-            )
+            raise ValueError("Single-turn conversation requires a prompt as a string.")
 
         return self._single_turn(data)
 
@@ -261,16 +246,13 @@ class DeepSeekLMConnector(BaseLMConnector):
         Returns:
             {"response": str}
         """
-
         if "system_prompt" in data:
             messages = [
                 {"role": "system", "content": data["system_prompt"]},
                 {"role": "user", "content": data["prompt"]},
             ]
         else:
-            messages = [
-                {"role": "user", "content": data["prompt"]}
-            ]
+            messages = [{"role": "user", "content": data["prompt"]}]
 
         payload = {
             "model": self.model,
@@ -292,28 +274,17 @@ class DeepSeekLMConnector(BaseLMConnector):
 
             result = response.json()
 
-            if (
-                "choices" not in result
-                or not result["choices"]
-            ):
-                raise RuntimeError(
-                    "DeepSeek API returned an invalid response."
-                )
+            if "choices" not in result or not result["choices"]:
+                raise RuntimeError("DeepSeek API returned an invalid response.")
 
-            return {
-                "response": (
-                    result["choices"][0]["message"].get("content", "")
-                )
-            }
+            return {"response": (result["choices"][0]["message"].get("content", ""))}
 
         except Exception as e:
             logger.error(
                 f"{ansi_colors['red']}ERROR while generating "
                 f"response from DeepSeek: {e}{ansi_colors['reset']}"
             )
-            raise RuntimeError(
-                "Failed to generate response from DeepSeek."
-            ) from e
+            raise RuntimeError("Failed to generate response from DeepSeek.") from e
 
     def _multi_turn(self, data: dict) -> dict:
         """Make a multi-turn generation.
@@ -324,7 +295,6 @@ class DeepSeekLMConnector(BaseLMConnector):
         Returns:
             {"response": str}
         """
-
         messages = []
 
         if "system_prompt" in data:
@@ -365,21 +335,17 @@ class DeepSeekLMConnector(BaseLMConnector):
 
             result = response.json()
 
-            if ("choices" not in result or not result["choices"]):
+            if "choices" not in result or not result["choices"]:
                 raise RuntimeError("DeepSeek API returned an invalid response.")
 
-            return {
-                "response": (result["choices"][0]["message"].get("content", ""))
-            }
+            return {"response": (result["choices"][0]["message"].get("content", ""))}
 
         except Exception as e:
             logger.error(
                 f"{ansi_colors['red']}ERROR while generating "
                 f"DeepSeek response: {e}{ansi_colors['reset']}"
             )
-            raise RuntimeError(
-                "Failed to generate response from DeepSeek."
-            ) from e
+            raise RuntimeError("Failed to generate response from DeepSeek.") from e
 
     def status_check(self) -> bool:
         """Check if the connector can reach the DeepSeek API endpoint
@@ -391,16 +357,13 @@ class DeepSeekLMConnector(BaseLMConnector):
         Raises:
             ConnectionError: If the API is not reachable.
         """
-
         try:
             model_ids = self._list_models()
 
         except Exception as e:
             base_url_info = f" at {self.base_url}" if self.base_url else ""
 
-            raise ConnectionError(
-                f"Cannot connect to DeepSeek API{base_url_info}: {e}"
-            )
+            raise ConnectionError(f"Cannot connect to DeepSeek API{base_url_info}: {e}")
 
         logger.info(f"Available models found: {len(model_ids)} models")
 
@@ -421,7 +384,6 @@ class DeepSeekLMConnector(BaseLMConnector):
         Returns:
             List of model names.
         """
-
         response = requests.get(
             f"{self.base_url}/models",
             headers=self.headers,
@@ -433,4 +395,3 @@ class DeepSeekLMConnector(BaseLMConnector):
         data = response.json()
 
         return [model["id"] for model in data["data"]]
-    

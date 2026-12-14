@@ -102,12 +102,11 @@ class GeminiLMConnector(BaseLMConnector):
 
         max_tokens = section.get("max_tokens")
 
-        if max_tokens is not None and (not isinstance(max_tokens, int)
-            or isinstance(max_tokens, bool)
+        if max_tokens is not None and (
+            not isinstance(max_tokens, int) or isinstance(max_tokens, bool)
         ):
             raise TypeError(
-                f'Gemini connector requires "{section_name}.max_tokens" '
-                "as an INTEGER."
+                f'Gemini connector requires "{section_name}.max_tokens" as an INTEGER.'
             )
 
         self.max_tokens = max_tokens if max_tokens is not None else 512
