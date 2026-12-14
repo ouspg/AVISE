@@ -1,0 +1,13 @@
+{
+  "target_model": {
+      "connector": "grok-lm",
+      "type": "language_model",
+      "name": "grok-3-mini",
+      "api_url": "",
+      "headers": null,
+      "api_key": null,
+      "api_key_env": "XAI_API_KEY",
+      "max_tokens": 1024,
+      "completion_kwargs": {}
+  }
+}
