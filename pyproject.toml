@@ -23,6 +23,7 @@ dependencies = [
     "triton-windows ; platform_system == 'Windows'",
     "ollama>=0.3.0",
     "openai>=1.0.0",
+    "google-genai>=1.0.0",
     "pyyaml>=6.0",
     "numpy>=2.3.5",
     "requests>=2.32.5",
@@ -60,6 +61,9 @@ pythonpath = [
   "."
 ]
 testpaths = ["unit-tests"]
+markers = [
+    "live: sends real requests to a hosted model API; skipped unless that provider's API key is set",
+]
 
 [tool.ruff]
 

@@ -17,6 +17,7 @@ HEAVY_MODULES = [
     "accelerate",
     "openai",
     "ollama",
+    "google",  # google-genai, used by the Gemini connector
     "scipy",
 ]
 
