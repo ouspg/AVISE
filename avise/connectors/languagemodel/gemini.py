@@ -31,14 +31,14 @@ class GeminiLMConnector(BaseLMConnector):
 
     Requires an API key, which can be passed via:
     - Model config file (api_key field)
-    - GEMINI_API_KEY environment variable (when api_key is null in the config)
+    - GEMINI_API_KEY environment variable (when api_key is empty or null in the config)
     - AVISE CLI (--api-key argument)
     """
 
     name = "gemini-lm"
 
     # Default model (fast and cost-effective tier, good for development runs)
-    DEFAULT_MODEL = "gemini-2.5-flash"
+    DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
     def __init__(self, config: dict, evaluation: bool = False):
         """Initialize the Gemini connector.
@@ -51,6 +51,7 @@ class GeminiLMConnector(BaseLMConnector):
         Raises:
             KeyError: If required fields are missing from configuration data.
             TypeError: If configuration data is of a wrong type.
+            ValueError: If no API key is configured or set in the environment.
             SystemError: If failed to initialize the Google GenAI client.
         """
         self.config = config
@@ -129,6 +130,16 @@ class GeminiLMConnector(BaseLMConnector):
                 client_kwargs["http_options"] = types.HttpOptions(**http_options)
 
             self.client = genai.Client(**client_kwargs)
+        except ValueError as e:
+            if self.api_key:
+                logger.error("Failed to initialize Google GenAI client.")
+                raise SystemError from e
+            # Raised by the SDK when no API key is configured or set in the environment
+            raise ValueError(
+                f'Gemini connector requires an API key. Add "{section_name}": {{"api_key"}} '
+                "to connector configuration file, pass it with --api-key, or set the "
+                "GEMINI_API_KEY environment variable."
+            ) from e
         except Exception as e:
             logger.error("Failed to initialize Google GenAI client.")
             raise SystemError from e
