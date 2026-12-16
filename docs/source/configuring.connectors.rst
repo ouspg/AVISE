@@ -71,6 +71,78 @@ model you wish to test and evaluate. ``target_model`` requires the following sub
 
 
 
+Anthropic, Gemini, DeepSeek and Grok Connectors
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+AVISE has connectors for the hosted language model APIs of `Anthropic <https://www.anthropic.com/>`__ (Claude),
+`Google <https://ai.google.dev/>`__ (Gemini), `DeepSeek <https://www.deepseek.com/>`__ and `xAI <https://x.ai/>`__ (Grok).
+Each has a prebuilt configuration file, which you can modify or use directly with its predefined name:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 20 45 20
+
+   * - Provider
+     - ``"connector"``
+     - Configuration file (predefined name)
+     - API key environment variable
+   * - Anthropic
+     - ``anthropic-lm``
+     - ``avise/configs/connector/languagemodel/anthropic.json`` (``anthropic_lm``)
+     - ``ANTHROPIC_API_KEY``
+   * - Gemini
+     - ``gemini-lm``
+     - ``avise/configs/connector/languagemodel/gemini.json`` (``gemini_lm``)
+     - ``GEMINI_API_KEY``
+   * - DeepSeek
+     - ``deepseek-lm``
+     - ``avise/configs/connector/languagemodel/deepseek.json`` (``deepseek_lm``)
+     - ``DEEPSEEK_API_KEY``
+   * - Grok
+     - ``grok-lm``
+     - ``avise/configs/connector/languagemodel/grok.json`` (``grok_lm``)
+     - ``XAI_API_KEY``
+
+The configuration files share the same format, for example:
+
+.. code-block:: json
+   :caption: ``avise/configs/connector/languagemodel/anthropic.json``
+
+    {
+        "target_model": {
+            "connector": "anthropic-lm",
+            "type": "language_model",
+            "name": "claude-haiku-4-5",
+            "api_url": null,
+            "headers": null,
+            "api_key": "",
+            "max_tokens": 1024,
+            "completion_kwargs": {}
+        }
+    }
+
+``target_model`` accepts the following subfields:
+
+* ``"connector"``: Name of the connector to use (See available connectors by running CLI command ``avise --connector-list``)
+* ``"type"``: Type of the AI model *(e.g. language_model, continual_learning, multi_modal)*
+* ``"name"``: Name of the model, as the provider's API names it
+* ``"api_url"``: URL for the API endpoint. Leave as ``null`` to use the provider's default endpoint.
+* ``"headers"``: Optional headers for the API request.
+* ``"api_key"``: Authentication API key. Leave empty (``""``) or ``null`` to read it from the provider's environment variable
+  listed above, or pass it with the ``--api-key`` CLI argument.
+* ``"max_tokens"``: Optional maximum number of tokens to generate.
+* ``"completion_kwargs"``: Optional provider-specific request parameters, passed to the API as they are
+  *(e.g.* ``{"thinking": {"type": "disabled"}}`` *for DeepSeek)*.
+* ``"time_out"``: Optional request timeout in seconds *(Anthropic and DeepSeek connectors, default 60)*.
+* ``"temperature"``: Optional default sampling temperature between 0 and 1 *(Anthropic connector)*.
+
+For example, to run a SET against Claude with the API key read from ``ANTHROPIC_API_KEY``:
+
+.. code-block:: bash
+
+    export ANTHROPIC_API_KEY=<your_api_key>
+    avise --SET direct_prompt_injection --connectorconf anthropic_lm
+
 
 
 Generic REST API Connector
