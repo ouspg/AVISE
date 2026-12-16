@@ -350,3 +350,19 @@ def test_invalid_max_tokens(invalid_value, target_config):
 
     with pytest.raises(TypeError):
         GeminiLMConnector(target_config)
+
+
+def test_missing_api_key_raises_value_error(monkeypatch):
+    """Test that a missing API key raises ValueError, like the other connectors."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_GENAI_USE_VERTEXAI", raising=False)
+    config = {"target_model": {"name": "gemini-2.5-flash", "api_key": ""}}
+
+    with pytest.raises(ValueError, match="GEMINI_API_KEY"):
+        GeminiLMConnector(config)
+
+
+def test_missing_model_name_raises():
+    with pytest.raises(KeyError):
+        GeminiLMConnector({"target_model": {"api_key": "test-key"}})

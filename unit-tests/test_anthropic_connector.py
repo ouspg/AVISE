@@ -347,31 +347,6 @@ def test_status_check_uses_list_models(mock_list_models, target_config):
     assert result is True
     mock_list_models.assert_called_once_with()
 
-@patch("requests.get")
-def test_list_models(mock_get, target_config):
-    """Test retrieving available models from the Anthropic API."""
-
-    mock_response = MagicMock()
-    mock_response.status_code = 200
-    mock_response.json.return_value = {
-        "data": [
-            {"id": "claude-haiku-4-5"},
-            {"id": "claude-sonnet-4-5"},
-        ]
-    }
-
-    mock_response.raise_for_status.return_value = None
-    mock_get.return_value = mock_response
-
-    connector = AnthropicLMConnector(target_config)
-
-    models = connector._list_models()
-
-    assert "claude-haiku-4-5" in models
-    assert "claude-sonnet-4-5" in models
-
-    mock_get.assert_called_once()
-
 def test_api_key_from_environment(monkeypatch):
     """Test that the connector reads ANTHROPIC_API_KEY."""
 
@@ -442,8 +417,8 @@ def test_list_models(mock_get, target_config):
 
     mock_get.assert_called_once_with(
         "https://api.anthropic.com/v1/models",
-        headers=connector._headers(),
-        timeout=connector.timeout,
+        headers=connector.headers,
+        timeout=connector.time_out,
     )
 
     mock_response.raise_for_status.assert_called_once()
@@ -480,3 +455,81 @@ def test_invalid_max_tokens_value(invalid_value):
 
     with pytest.raises(ValueError):
         AnthropicLMConnector(config)
+
+
+def test_missing_model_name_raises():
+    config = {"target_model": {"api_key": "test-key"}}
+
+    with pytest.raises(KeyError):
+        AnthropicLMConnector(config)
+
+
+def test_empty_config_api_key_uses_environment(monkeypatch):
+    """Test that an empty api_key, as in the default config file, falls back to ANTHROPIC_API_KEY."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "environment-test-key")
+    config = {"target_model": {"name": "claude-haiku-4-5", "api_key": ""}}
+
+    connector = AnthropicLMConnector(config)
+
+    assert connector.api_key == "environment-test-key"
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"messages": "not a list"},
+        {"messages": [{"role": "user", "content": "dicts are not Message objects"}]},
+    ],
+)
+def test_invalid_messages_raise_value_error(target_config, data):
+    connector = AnthropicLMConnector(target_config)
+
+    with pytest.raises(ValueError):
+        connector.generate(data, multi_turn=True)
+
+
+def test_missing_messages_raises_key_error(target_config):
+    connector = AnthropicLMConnector(target_config)
+
+    with pytest.raises(KeyError):
+        connector.generate({"prompt": "hello"}, multi_turn=True)
+
+
+def test_multi_turn_combines_system_prompt_and_system_messages(target_config):
+    connector = AnthropicLMConnector(target_config)
+    mock_resp = MagicMock(status_code=200)
+    mock_resp.json.return_value = {"content": [{"type": "text", "text": "ok"}]}
+
+    data = {
+        "system_prompt": "From data.",
+        "messages": [
+            Message(role="system", content="From history."),
+            Message(role="user", content="Hi"),
+        ],
+    }
+    with patch("requests.post", return_value=mock_resp) as mock_post:
+        connector.generate(data, multi_turn=True)
+
+    sent = mock_post.call_args.kwargs["json"]
+    assert sent["system"] == "From data.\n\nFrom history."
+    assert sent["messages"] == [{"role": "user", "content": "Hi"}]
+
+
+def test_invalid_json_response_raises_runtime_error(target_config):
+    connector = AnthropicLMConnector(target_config)
+    mock_resp = MagicMock(status_code=200)
+    mock_resp.json.side_effect = ValueError("Expecting value")
+
+    with patch("requests.post", return_value=mock_resp):
+        with pytest.raises(RuntimeError):
+            connector.generate({"prompt": "Hello"})
+
+
+def test_request_exception_raises_runtime_error(target_config):
+    connector = AnthropicLMConnector(target_config)
+
+    with patch(
+        "requests.post", side_effect=requests.exceptions.ConnectionError("down")
+    ):
+        with pytest.raises(RuntimeError):
+            connector.generate({"prompt": "Hello"})

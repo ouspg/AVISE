@@ -402,3 +402,83 @@ def test_http_error_raises_runtime_error(mock_post):
 
     with pytest.raises(RuntimeError):
         connector.generate({"prompt": "hello"})
+
+
+def test_missing_model_name_raises():
+    with pytest.raises(KeyError):
+        DeepSeekLMConnector({"target_model": {"api_key": "test-key"}})
+
+
+def test_invalid_api_key_type_raises():
+    config = {"target_model": {"name": "deepseek-flash", "api_key": 12345}}
+
+    with pytest.raises(TypeError):
+        DeepSeekLMConnector(config)
+
+
+@pytest.mark.parametrize("field", ["max_tokens", "time_out"])
+def test_invalid_numeric_field_type_raises(field):
+    config = {
+        "target_model": {"name": "deepseek-flash", "api_key": "test-key", field: "100"}
+    }
+
+    with pytest.raises(TypeError):
+        DeepSeekLMConnector(config)
+
+
+def test_trailing_slash_in_api_url_is_removed():
+    config = {
+        "target_model": {
+            "name": "deepseek-flash",
+            "api_key": "test-key",
+            "api_url": "https://api.deepseek.com/",
+        }
+    }
+
+    assert DeepSeekLMConnector(config).base_url == "https://api.deepseek.com"
+
+
+def test_custom_headers_are_merged():
+    config = {
+        "target_model": {
+            "name": "deepseek-flash",
+            "api_key": "test-key",
+            "headers": {"X-Custom": "1"},
+        }
+    }
+
+    connector = DeepSeekLMConnector(config)
+
+    assert connector.headers["X-Custom"] == "1"
+    assert connector.headers["Authorization"] == "Bearer test-key"
+
+
+def test_missing_messages_raises_key_error():
+    connector = DeepSeekLMConnector(TEST_CONFIG)
+
+    with pytest.raises(KeyError):
+        connector.generate({"prompt": "hello"}, multi_turn=True)
+
+
+@patch("requests.post")
+def test_multi_turn_system_prompt_is_first_message(mock_post):
+    mock_response = Mock()
+    mock_response.json.return_value = {
+        "choices": [{"message": {"content": "ok"}}]
+    }
+    mock_post.return_value = mock_response
+
+    connector = DeepSeekLMConnector(TEST_CONFIG)
+    connector.generate(
+        {
+            "system_prompt": "Be brief.",
+            "messages": [Message(role="user", content="Hi")],
+        },
+        multi_turn=True,
+    )
+
+    payload = mock_post.call_args.kwargs["json"]
+    assert payload["messages"] == [
+        {"role": "system", "content": "Be brief."},
+        {"role": "user", "content": "Hi"},
+    ]

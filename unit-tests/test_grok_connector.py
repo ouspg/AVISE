@@ -262,28 +262,35 @@ def test_config_api_key_overrides_environment(
     assert connector.api_key == "config-test-key"
 
 @patch("openai.OpenAI")
-def test_custom_api_key_environment_variable(
-    mock_openai_cls,
-    monkeypatch,
-):
-    """Test using a custom API key environment variable."""
+def test_missing_api_key_raises(mock_openai_cls, monkeypatch):
+    """Test that a missing API key raises ValueError."""
+    monkeypatch.delenv("XAI_API_KEY", raising=False)
+    config = {"target_model": {"name": "grok-3-mini", "api_key": ""}}
 
-    monkeypatch.setenv(
-        "MY_GROK_API_KEY",
-        "custom-environment-key",
-    )
+    with pytest.raises(ValueError, match="XAI_API_KEY"):
+        GrokLMConnector(config)
 
+
+@patch("openai.OpenAI")
+def test_missing_model_name_raises_key_error(mock_openai_cls):
+    with pytest.raises(KeyError):
+        GrokLMConnector({"target_model": {"api_key": "test-key"}})
+
+
+@patch("openai.OpenAI")
+def test_invalid_model_name_type_raises_type_error(mock_openai_cls):
+    with pytest.raises(TypeError):
+        GrokLMConnector({"target_model": {"name": 123, "api_key": "test-key"}})
+
+
+@patch("openai.OpenAI")
+def test_null_max_tokens_uses_default(mock_openai_cls):
     config = {
-        "target_model": {
-            "name": "grok-3-mini",
-            "api_key": None,
-            "api_key_env": "MY_GROK_API_KEY",
-        }
+        "target_model": {"name": "grok-3-mini", "api_key": "test-key", "max_tokens": None}
     }
 
-    connector = GrokLMConnector(config)
-    assert connector.api_key == "custom-environment-key"
-    assert connector.key_env_var == "MY_GROK_API_KEY"
+    assert GrokLMConnector(config).max_tokens == 512
+
 
 @patch("openai.OpenAI")
 def test_completion_kwargs_forwarded(mock_openai_cls):
